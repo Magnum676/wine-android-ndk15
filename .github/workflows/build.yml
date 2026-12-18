@@ -1,0 +1,32 @@
+name: Build Wine 6.4
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-20.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          repository: sarahcrowle/wine-android-build
+          path: src
+      - name: Install prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y git gradle python2 ruby rsync build-essential wget unzip
+          sudo sed -i 's/^# deb-src/deb-src/' /etc/apt/sources.list
+          sudo apt-get update
+          sudo apt-get build-dep -y wine
+      - name: Install NDK r15c
+        run: |
+          wget -q https://dl.google.com/android/repository/android-ndk-r15c-linux-x86_64.zip
+          unzip -q android-ndk-r15c-linux-x86_64.zip
+          echo ANDROID_NDK=$PWD/android-ndk-r15c >> $GITHUB_ENV
+      - name: Build Wine 6.4
+        working-directory: src
+        run: ./make 4336ed0b84b3dd3097bbbbf8e4b9de2e4d444ad7 6.4
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: wine-6.4-apk
+          path: src/wine-patched.apk
